@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account } from './types'
-import { isPaused, manualPauseEndsAt, migrateAccount, nextScheduledPauseAt, pauseRulesToActiveHours, scheduledPauseEndsAt } from './pause'
+import { isPaused, manualPauseEndsAt, migrateAccount, nextActiveStart, nextScheduledPauseAt, pauseRulesToActiveHours, scheduledPauseEndsAt } from './pause'
 import { badgeCount } from './badge'
 
 // 20 ottobre 2026 è un martedì
@@ -125,5 +125,19 @@ describe('badgeCount', () => {
   it('salta gli account esclusi dal badge', () => {
     const personal: Account = { ...work, id: 'personal', badge: false, activeHours: { enabled: false, rules: [] } }
     expect(badgeCount([work, personal], { work: 5, personal: 3 }, at(20, '10:30'))).toBe(5)
+  })
+})
+
+describe('nextActiveStart (pausa fino al prossimo orario di attività)', () => {
+  it("dentro l'orario: l'inizio dell'orario dopo", () => {
+    expect(nextActiveStart(work, at(20, '10:30'))).toEqual(at(21, '09:00')) // martedì → mercoledì
+    expect(nextActiveStart(work, at(23, '15:00'))).toEqual(at(26, '09:00')) // venerdì → lunedì
+  })
+  it('fuori orario: quando si rientra', () => {
+    expect(nextActiveStart(work, at(20, '22:00'))).toEqual(at(21, '09:00'))
+    expect(nextActiveStart(work, at(24, '12:00'))).toEqual(at(26, '09:00'))
+  })
+  it('orari spenti: niente', () => {
+    expect(nextActiveStart({ ...work, activeHours: { enabled: false, rules: [] } }, at(20, '10:30'))).toBeNull()
   })
 })

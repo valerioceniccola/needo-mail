@@ -1,5 +1,5 @@
 import { app, dialog, Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
-import { isPaused } from '@shared/pause'
+import { isPaused, nextActiveStart } from '@shared/pause'
 import { findAccount, getState, pause, resume, selectByIndex, setEditing } from './state'
 
 type Actions = {
@@ -122,6 +122,15 @@ export function popupAccountMenu(win: BrowserWindow, id: string, onRemove: (id: 
 }
 
 
+/** "oggi alle 9:00", "domani alle 9:00", "lunedì alle 9:00" */
+function whenLabel(date: Date, now: Date): string {
+  const time = `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const diff = Math.round((day(date) - day(now)) / 86_400_000)
+  const name = diff === 0 ? 'oggi' : diff === 1 ? 'domani' : date.toLocaleDateString('it-IT', { weekday: 'long' })
+  return `${name} alle ${time}`
+}
+
 /** Durate della pausa manuale: si toglie da sola, come "Non disturbare" in Slack. */
 function pauseChoices(id: string): MenuItemConstructorOptions[] {
   const now = new Date()
@@ -133,7 +142,16 @@ function pauseChoices(id: string): MenuItemConstructorOptions[] {
   }
   const evening = at(0, 18)
   const tomorrow = at(1, 9)
+  // con gli orari di attività: pausa che si toglie da sola quando inizia il prossimo orario
+  const account = findAccount(id)
+  const nextStart = account ? nextActiveStart(account, now) : null
   return [
+    ...(nextStart
+      ? [
+          { label: `Fino al prossimo orario di attività (${whenLabel(nextStart, now)})`, click: () => pause(id, nextStart) },
+          { type: 'separator' as const }
+        ]
+      : []),
     { label: 'Per 1 ora', click: () => pause(id, new Date(now.getTime() + 60 * 60_000)) },
     // "fino a stasera" ha senso solo se mancano almeno 30 minuti alle 18
     ...(evening.getTime() - now.getTime() > 30 * 60_000 ? [{ label: 'Fino alle 18:00', click: () => pause(id, evening) }] : []),

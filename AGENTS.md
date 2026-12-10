@@ -34,7 +34,7 @@ Design di riferimento: tela "Gmail Hub · stile Linear" (nome di lavoro preceden
 
 ### Pausa
 - **Tasto destro** su un account → menu con: *Metti in pausa* (o *Riattiva* se è in pausa), *Impostazioni…*, *Rimuovi account*.
-- La pausa manuale ha una durata da un sottomenu: *Per 1 ora*, *Fino alle 18:00* (se mancano almeno 30 minuti), *Fino a domani alle 9:00*, *Finché non la riattivo*. Scaduta, si toglie da sola (`override.until`).
+- La pausa manuale ha una durata da un sottomenu: con gli orari di attività accesi, prima *Fino al prossimo orario di attività (domani alle 9:00)* (`nextActiveStart`: fuori orario = rientro, dentro = l'orario dopo); poi *Per 1 ora*, *Fino alle 18:00* (se mancano almeno 30 minuti), *Fino a domani alle 9:00*, *Finché non la riattivo*. Scaduta, si toglie da sola (`override.until`).
 - **Impostazioni dell'account** (tasto destro → Impostazioni, `AccountSettingsDialog`): foto, etichetta, colore, "Conta nel badge del Dock", orari di attività.
 - **Orari di attività** (`activeHours`): interruttore + uno o più orari in cui la casella è **attiva**; fuori è in pausa automatica (accendendo senza orari se ne propone uno: lun–ven 09:00–18:00). In fondo al dialog lo stato calcolato sugli orari non ancora salvati ("Adesso attiva · va in pausa alle 18:00"). Orari senza giorni non si salvano. Ogni orario = giorni + "dalle–alle" (può scavalcare la mezzanotte; "00:00" come fine = fino a mezzanotte) oppure "tutto il giorno". Prima c'erano fasce di **pausa** (`autoPause`): all'avvio `migrateAccount` le converte nel loro contrario.
 - Precedenza: la pausa manuale vince sugli orari finché dura. *Riattiva* fuori orario tiene attiva la casella fino al prossimo rientro negli orari.

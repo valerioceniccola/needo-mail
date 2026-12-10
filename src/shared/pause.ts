@@ -127,3 +127,15 @@ export function nextScheduledPauseAt(account: Account, now: Date): Date | null {
   }
   return null
 }
+
+/**
+ * Prossimo inizio degli orari di attività: per la pausa manuale "fino al prossimo orario di attività".
+ * Fuori orario = quando si rientra; dentro l'orario = l'inizio dell'orario dopo (si salta quello in corso).
+ * Null se gli orari di attività sono spenti o non c'è un orario nei prossimi 8 giorni.
+ */
+export function nextActiveStart(account: Account, now: Date): Date | null {
+  if (!account.activeHours?.enabled) return null
+  if (isScheduledPause(account, now)) return scheduledPauseEndsAt(account, now)
+  const pauseStart = nextScheduledPauseAt(account, now)
+  return pauseStart ? scheduledPauseEndsAt(account, pauseStart) : null
+}
