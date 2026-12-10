@@ -1,5 +1,9 @@
 # Novità di Needo
 
+## 0.12.0
+
+- Pausa "Fino al prossimo orario di attività": la casella torna attiva da sola quando inizia il suo prossimo orario (tasto destro › Metti in pausa)
+
 ## 0.11.3
 
 - Tolta l'eliminazione delle email da Needo (pulsante Elimina nelle notifiche ed eliminazione automatica delle email con codice): non era affidabile. Le email si eliminano da Gmail come sempre
