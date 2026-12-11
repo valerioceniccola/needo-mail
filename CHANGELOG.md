@@ -1,5 +1,9 @@
 # Novità di Needo
 
+## 0.12.1
+
+- Se arriva una risposta nella conversazione che hai aperta, Needo la carica da sola: niente più avviso "nuovo messaggio in questa conversazione" da cliccare
+
 ## 0.12.0
 
 - Pausa "Fino al prossimo orario di attività": la casella torna attiva da sola quando inizia il suo prossimo orario (tasto destro › Metti in pausa)
