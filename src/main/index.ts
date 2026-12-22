@@ -168,7 +168,7 @@ function onTitle(id: string, title: string) {
 }
 
 function onCreated(id: string, wc: Electron.WebContents) {
-  if (!app.isPackaged && providerOf(id) === 'infomaniak') traceWebmail(wc)
+  if (providerOf(id) === 'infomaniak') traceWebmail(wc)
 }
 
 function onNavigate(id: string) {

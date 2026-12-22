@@ -1,5 +1,10 @@
 # Novità di Needo
 
+## 0.13.0
+
+- Nuovo, in prova: puoi aggiungere la posta di Infomaniak (kSuite) accanto a Gmail. Premi + e scegli Infomaniak: pause, orari di attività, non letti, notifiche e codici di verifica sono pensati per funzionare come per Gmail
+- Per ora, con Infomaniak, il clic sulla notifica apre la casella e non la singola email, e la foto si carica a mano
+
 ## 0.12.1
 
 - Se arriva una risposta nella conversazione che hai aperta, Needo la carica da sola: niente più avviso "nuovo messaggio in questa conversazione" da cliccare

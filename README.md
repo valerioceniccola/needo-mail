@@ -16,6 +16,7 @@ E quando una casella non ti serve, la metti in pausa: niente notifiche, niente n
 
 ## Cosa fa
 
+- **Anche Infomaniak (in prova).** Puoi aggiungere la posta di kSuite accanto agli account Gmail.
 - **Più account Gmail in una finestra.** Ognuno resta collegato per conto suo, con la sua foto e il suo colore.
 - **Cambio veloce.** ⌘1 per il primo account, ⌘2 per il secondo e così via. L'ordine lo decidi tu trascinando le foto.
 - **Pausa con un clic.** Tasto destro su un account › *Metti in pausa*. Resta in pausa finché non lo riattivi.

@@ -126,7 +126,7 @@ export function maskPath(url: string): string {
 }
 
 /**
- * Solo in sviluppo: scrive nel registro quali indirizzi usa la webmail (una volta ciascuno, senza parametri
+ * Finché Infomaniak è in prova: scrive nel registro quali indirizzi usa la webmail (una volta ciascuno, senza parametri
  * né identificativi), per sapere come si apre una singola email e quali API rispondono con i cookie.
  */
 export function traceWebmail(wc: WebContents) {

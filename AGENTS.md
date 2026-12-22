@@ -18,7 +18,7 @@ Design di riferimento: tela "Gmail Hub · stile Linear" (nome di lavoro preceden
 - Oltre a Gmail si può aggiungere la posta Infomaniak: il **+** apre un menu nativo Gmail / Infomaniak. `Account.provider` (assente = Gmail).
 - Stesso principio di Gmail: webmail **originale** (`ksuite.infomaniak.com/mail`) in una vista con la sua sessione. Solo posta: kDrive, calendario e kChat aperti in una finestra nuova vanno nel browser.
 - Non letti, notifiche e codici: API della loro app di posta (`mail.infomaniak.com/api`) con i cookie della webmail, solo letture, ogni 30 secondi (`src/main/infomaniak.ts`). **Da confermare con un account vero** che i cookie bastino; altrimenti serve un token con permesso `workspace:mail`.
-- Il clic sulla notifica apre l'account ma non la singola email (indirizzo della webmail non ancora noto). In sviluppo il registro scrive gli indirizzi usati dalla webmail, mascherati (`traceWebmail`).
+- Il clic sulla notifica apre l'account ma non la singola email (indirizzo della webmail non ancora noto). Finché è in prova il registro scrive gli indirizzi usati dalla webmail, mascherati (`traceWebmail`).
 - Niente foto automatica: iniziali o foto caricata a mano.
 
 ### Barra laterale
