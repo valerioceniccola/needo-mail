@@ -9,6 +9,7 @@ import type { Inbox, MailEntry } from './unread'
 import { staleMailIds } from './staleMail'
 import { findOneTimeCode, mentionsCode } from '@shared/otp'
 import { fetchMailText } from './mailBody'
+import { fetchInfomaniakText } from './infomaniak'
 
 /*
   Notifiche e badge. Regola: un account in pausa non notifica e non conta nel badge.
@@ -150,7 +151,8 @@ async function findCode(accountId: string, mail: MailEntry): Promise<string | nu
   const fromSummary = findOneTimeCode(mail.subject, mail.summary)
   if (fromSummary) return fromSummary
   const messageId = messageIdOf(mail.link)
-  const text = messageId ? await fetchMailText(accountId, messageId) : null
+  const infomaniak = findAccount(accountId)?.provider === 'infomaniak'
+  const text = infomaniak ? await fetchInfomaniakText(accountId, mail.id) : messageId ? await fetchMailText(accountId, messageId) : null
   return text ? findOneTimeCode(mail.subject, text, true) : null
 }
 

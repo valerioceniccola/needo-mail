@@ -1,3 +1,4 @@
+import type { Provider } from './provider'
 import type { Account, AppSettings } from './types'
 
 /** Campi dell'account modificabili dalle Impostazioni. */
@@ -25,8 +26,8 @@ export type AppState = {
   accounts: Account[]
   unread: Record<string, number>
   selectedId: string | null
-  /** account in fase di aggiunta: email presente quando il login Google è completato */
-  adding: { id: string; email: string | null } | null
+  /** account in fase di aggiunta: email presente quando l'accesso è completato */
+  adding: { id: string; provider: Provider; email: string | null } | null
   /** account di cui si sta leggendo la foto profilo */
   avatarPending: string[]
   /** account con la finestra Impostazioni aperta */
@@ -67,6 +68,7 @@ export type GmailHubApi = {
   chooseAvatar: (id: string) => void
   /** riprende la foto dal profilo Google (anche al posto di una caricata a mano) */
   resetAvatar: (id: string) => void
+  /** chiede quale servizio (menu nativo Gmail / Infomaniak) e parte con l'accesso */
   startAdd: () => void
   cancelAdd: () => void
   confirmAdd: (label: string, color: string) => void

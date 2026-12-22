@@ -1,3 +1,5 @@
+import type { Provider } from './provider'
+
 /** Giorno della settimana: 0 = lunedì … 6 = domenica. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
@@ -30,6 +32,8 @@ export type ActiveHours = { enabled: boolean; rules: TimeRule[] }
 
 export type Account = {
   id: string
+  /** servizio di posta (assente = Gmail, per gli account salvati prima di Infomaniak) */
+  provider?: Provider
   label: string
   email: string
   color: string

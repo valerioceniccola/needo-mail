@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { session, shell, WebContentsView, type BrowserWindow, type Rectangle, type Session, type WebContents } from 'electron'
 import type { Rect } from '@shared/api'
+import type { Provider } from '@shared/provider'
 import { attachContextMenu } from './contextMenu'
 
 /*
@@ -19,7 +20,16 @@ export const SIGN_IN_URL = 'https://accounts.google.com/ServiceLogin?service=mai
 // questi domini restano dentro l'app (login, Gmail, allegati, Drive…); tutto il resto va nel browser
 const GOOGLE_HOSTS = /(^|\.)(google\.com|googleusercontent\.com|gstatic\.com|youtube\.com|google\.it)$/
 
+// Infomaniak: webmail originale; senza accesso porta da sola alla pagina di login (login.infomaniak.com)
+const INFOMANIAK_URL = 'https://ksuite.infomaniak.com/mail'
+const INFOMANIAK_HOSTS = /(^|\.)infomaniak\.com$/
+const INFOMANIAK_HOME = /^https:\/\/(ksuite|mail)\.infomaniak\.com\//
+// finestre che restano nell'app: posta (email in una finestra a parte, allegati) e accesso; kDrive, calendario e kChat nel browser
+const INFOMANIAK_WINDOWS = /^https:\/\/(mail\.infomaniak\.com|login\.infomaniak\.com|ksuite\.infomaniak\.com\/([^?#]*\/)?mail)([/?#]|$)/
+
 type Callbacks = {
+  providerOf: (id: string) => Provider
+  onCreated: (id: string, wc: WebContents) => void
   onTitle: (id: string, title: string) => void
   onNavigate: (id: string) => void
   onLoaded: (id: string) => void
@@ -59,9 +69,18 @@ export function partitionOf(id: string): Session {
   return session.fromPartition(`persist:account-${id}`)
 }
 
-function isGoogle(url: string): boolean {
+function isInfomaniak(id: string): boolean {
+  return callbacks.providerOf(id) === 'infomaniak'
+}
+
+/** La vista è sulla webmail (non sulla pagina di accesso o altrove). */
+export function onInfomaniakMail(id: string): boolean {
+  return INFOMANIAK_HOME.test(viewContents(id)?.getURL() ?? '')
+}
+
+function isInternal(url: string, infomaniak: boolean): boolean {
   try {
-    return GOOGLE_HOSTS.test(new URL(url).hostname)
+    return (infomaniak ? INFOMANIAK_HOSTS : GOOGLE_HOSTS).test(new URL(url).hostname)
   } catch {
     return false
   }
@@ -90,11 +109,13 @@ function setupSession(ses: Session) {
 
 }
 
-/** Crea (o restituisce) la vista Gmail di un account; `signIn` parte dalla pagina di accesso di Google. */
+/** Crea (o restituisce) la vista di posta di un account; `signIn` parte dalla pagina di accesso. */
 export function ensureView(id: string, signIn = false): WebContentsView {
   const existing = views.get(id)
   if (existing) return existing
 
+  const infomaniak = isInfomaniak(id)
+  const inAppWindows = infomaniak ? INFOMANIAK_WINDOWS : IN_APP_WINDOWS
   const ses = partitionOf(id)
   setupSession(ses)
 
@@ -126,7 +147,7 @@ export function ensureView(id: string, signIn = false): WebContentsView {
   // finestre nuove: allegati e Gmail restano nell'app con la stessa sessione; i link delle email nel browser
   wc.setWindowOpenHandler(({ url }) => {
     const target = unwrapGoogleRedirect(url)
-    if (IN_APP_WINDOWS.test(target)) return { action: 'allow' }
+    if (inAppWindows.test(target)) return { action: 'allow' }
     // a volte Gmail apre una finestra vuota e poi le dà l'indirizzo: la lasciamo nascere nascosta e
     // al primo indirizzo vero la chiudiamo e apriamo quello nel browser (did-create-window qui sotto)
     if (target === 'about:blank' || target === '') return { action: 'allow', overrideBrowserWindowOptions: { show: false } }
@@ -137,7 +158,7 @@ export function ensureView(id: string, signIn = false): WebContentsView {
     if (url !== 'about:blank' && url !== '') return
     const redirect = (event: { preventDefault: () => void }, next: string) => {
       const target = unwrapGoogleRedirect(next)
-      if (IN_APP_WINDOWS.test(target)) {
+      if (inAppWindows.test(target)) {
         child.show()
         return
       }
@@ -158,7 +179,7 @@ export function ensureView(id: string, signIn = false): WebContentsView {
       event.preventDefault()
       return
     }
-    if (!isGoogle(url)) {
+    if (!isInternal(url, infomaniak)) {
       event.preventDefault()
       shell.openExternal(url)
     }
@@ -176,6 +197,7 @@ export function ensureView(id: string, signIn = false): WebContentsView {
     }
   })
   attachContextMenu(wc)
+  callbacks.onCreated(id, wc)
   wc.on('found-in-page', (_e, result) => {
     if (result.finalUpdate) callbacks.onFound(id, result.activeMatchOrdinal, result.matches)
   })
@@ -183,10 +205,10 @@ export function ensureView(id: string, signIn = false): WebContentsView {
     if (wc.getURL().startsWith('https://mail.google.com/')) {
       wc.insertCSS(HIDE_ACCOUNT_SWITCHER)
       waitForGmail(id, wc)
-    } else markReady(id) // pagina di accesso di Google: si mostra subito
+    } else markReady(id) // pagina di accesso, o Infomaniak: si mostra subito
   })
 
-  wc.loadURL(signIn ? SIGN_IN_URL : GMAIL_URL)
+  wc.loadURL(infomaniak ? INFOMANIAK_URL : signIn ? SIGN_IN_URL : GMAIL_URL)
   layout()
   return view
 }
@@ -306,8 +328,10 @@ export function navState(id: string | null) {
 /** Pulsante casa: Posta in arrivo. Dentro Gmail basta cambiare il # (istantaneo); da un'altra pagina si ricarica Gmail. */
 export function backToGmail(id: string | null) {
   const wc = viewContents(id)
-  if (!wc || wc.isDestroyed()) return
-  if (wc.getURL().startsWith('https://mail.google.com/')) wc.executeJavaScript(`location.hash = '#inbox'`, true).catch(() => {})
+  if (!id || !wc || wc.isDestroyed()) return
+  // la webmail Infomaniak non ha un indirizzo interno noto per la Posta in arrivo: si riapre dall'inizio
+  if (isInfomaniak(id)) wc.loadURL(INFOMANIAK_URL)
+  else if (wc.getURL().startsWith('https://mail.google.com/')) wc.executeJavaScript(`location.hash = '#inbox'`, true).catch(() => {})
   else wc.loadURL(GMAIL_URL)
 }
 

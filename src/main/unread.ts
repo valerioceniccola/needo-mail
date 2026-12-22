@@ -1,3 +1,5 @@
+import type { Provider } from '@shared/provider'
+import { fetchInfomaniakInbox } from './infomaniak'
 import { log } from './log'
 import { partitionOf } from './views'
 
@@ -22,7 +24,8 @@ export type MailEntry = {
 export type Inbox = { count: number; entries: MailEntry[] }
 
 /** Non letti e ultime email non lette, oppure null se il feed non risponde (es. login non ancora fatto). */
-export async function fetchInbox(id: string, quiet = false): Promise<Inbox | null> {
+export async function fetchInbox(id: string, provider: Provider, quiet = false): Promise<Inbox | null> {
+  if (provider === 'infomaniak') return fetchInfomaniakInbox(id, quiet)
   try {
     // al massimo 20 secondi: una richiesta rimasta appesa (rete cambiata, risveglio del Mac) non deve restare lì
     const res = await partitionOf(id).fetch(FEED_URL, { signal: AbortSignal.timeout(20_000) })

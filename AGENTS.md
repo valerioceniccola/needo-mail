@@ -14,6 +14,13 @@ Design di riferimento: tela "Gmail Hub · stile Linear" (nome di lavoro preceden
 - Aggiunta in due passi: 1) login Google dentro l'app, 2) etichetta + colore. Il nuovo account va in fondo alla lista.
 - Si aggiunge dal + in fondo alla colonna laterale, da File › Aggiungi account… o dalla schermata di benvenuto (primo avvio).
 
+### Infomaniak (kSuite)
+- Oltre a Gmail si può aggiungere la posta Infomaniak: il **+** apre un menu nativo Gmail / Infomaniak. `Account.provider` (assente = Gmail).
+- Stesso principio di Gmail: webmail **originale** (`ksuite.infomaniak.com/mail`) in una vista con la sua sessione. Solo posta: kDrive, calendario e kChat aperti in una finestra nuova vanno nel browser.
+- Non letti, notifiche e codici: API della loro app di posta (`mail.infomaniak.com/api`) con i cookie della webmail, solo letture, ogni 30 secondi (`src/main/infomaniak.ts`). **Da confermare con un account vero** che i cookie bastino; altrimenti serve un token con permesso `workspace:mail`.
+- Il clic sulla notifica apre l'account ma non la singola email (indirizzo della webmail non ancora noto). In sviluppo il registro scrive gli indirizzi usati dalla webmail, mascherati (`traceWebmail`).
+- Niente foto automatica: iniziali o foto caricata a mano.
+
 ### Barra laterale
 - **Layout alla Slack**: una riga in alto larga quanto la finestra (semafori, navigazione, account aperto) e sotto una **colonna stretta** da 68 px (avatar da 36 px, 20 px tra uno e l'altro) con lo stesso sfondo; Gmail sta in un riquadro staccato. Nella colonna **un avatar per account** (foto profilo Google letta dalla pagina di Gmail; mentre si legge un loader, se non arriva le iniziali sul colore dell'account). Niente nome dell'app, niente etichette: nome e colore stanno nell'intestazione.
 - Avatar: bordo sottile nel colore dell'account; quello aperto ha una barretta bianca a sinistra e il bordo più spesso; non letti in un pallino rosso (oltre 99: "99+").

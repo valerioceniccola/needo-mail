@@ -34,7 +34,7 @@ export default function Header() {
         <span className="rounded-[10px] border border-input px-2 text-xs font-semibold text-sidebar-foreground">{content.add.step1}</span>
         <strong className="font-semibold">{content.add.title}</strong>
         <span className="text-[#5a5b63]">/</span>
-        <span className="truncate text-muted-foreground">{content.add.signIn}</span>
+        <span className="truncate text-muted-foreground">{content.add.signIn[adding.provider]}</span>
       </TopBar>
     )
   }

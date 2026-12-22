@@ -23,14 +23,17 @@
   },
   "welcome": {
     "title": "Benvenuto in Needo",
-    "text": "Tutti i tuoi account Gmail in una finestra. Ognuno ha la sua sessione e il suo colore, e puoi metterlo in pausa quando non ti serve.",
+    "text": "Tutti i tuoi account Gmail e Infomaniak in una finestra. Ognuno ha la sua sessione e il suo colore, e puoi metterlo in pausa quando non ti serve.",
     "cta": "Aggiungi il primo account"
   },
   "add": {
     "step1": "1 di 2",
     "step2": "2 di 2",
     "title": "Nuovo account",
-    "signIn": "accedi con Google",
+    "signIn": {
+      "gmail": "accedi con Google",
+      "infomaniak": "accedi con Infomaniak"
+    },
     "cancel": "Annulla",
     "connected": "Account collegato",
     "label": "Etichetta",

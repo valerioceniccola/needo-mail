@@ -1,9 +1,10 @@
 import { app, dialog, Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import { isPaused, nextActiveStart } from '@shared/pause'
+import { PROVIDER_NAMES, type Provider } from '@shared/provider'
 import { findAccount, getState, pause, resume, selectByIndex, setEditing } from './state'
 
 type Actions = {
-  addAccount: () => void
+  addAccount: (provider: Provider) => void
   back: () => void
   forward: () => void
   reload: () => void
@@ -49,7 +50,7 @@ export function buildAppMenu(actions: Actions) {
     },
     {
       label: 'File',
-      submenu: [{ label: 'Aggiungi account…', click: actions.addAccount }, { type: 'separator' }, { role: 'close', label: 'Chiudi finestra' }]
+      submenu: [{ label: 'Aggiungi account', submenu: providerItems(actions.addAccount) }, { type: 'separator' }, { role: 'close', label: 'Chiudi finestra' }]
     },
     {
       label: 'Composizione',
@@ -102,6 +103,16 @@ export function buildAppMenu(actions: Actions) {
   ]
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+/** Servizi di posta tra cui scegliere aggiungendo un account. */
+function providerItems(onPick: (provider: Provider) => void): MenuItemConstructorOptions[] {
+  return (Object.keys(PROVIDER_NAMES) as Provider[]).map((p) => ({ label: `${PROVIDER_NAMES[p]}…`, click: () => onPick(p) }))
+}
+
+/** Menu nativo del pulsante +: quale servizio aggiungere. */
+export function popupProviderMenu(win: BrowserWindow, onPick: (provider: Provider) => void) {
+  Menu.buildFromTemplate(providerItems(onPick)).popup({ window: win })
 }
 
 /**
@@ -168,7 +179,7 @@ export async function confirmRemove(win: BrowserWindow, id: string, onRemove: (i
   const { response } = await dialog.showMessageBox(win, {
     type: 'warning',
     message: `Rimuovere ${account.label}?`,
-    detail: `${account.email} verrà scollegato da Needo e la sua sessione cancellata. L'account Google non viene toccato.`,
+    detail: `${account.email} verrà scollegato da Needo e la sua sessione cancellata. L'account ${account.provider === 'infomaniak' ? 'Infomaniak' : 'Google'} non viene toccato.`,
     buttons: ['Rimuovi', 'Annulla'],
     defaultId: 1,
     cancelId: 1

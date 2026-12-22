@@ -5,13 +5,15 @@ import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, powerMonitor, shell } from 'electron'
 import { log, showLog } from './log'
 import { IPC, type AccountChanges, type Rect } from '@shared/api'
+import type { Provider } from '@shared/provider'
 import type { AppSettings } from '@shared/types'
 import { savedBounds, trackWindowState, wasMaximized } from './windowState'
 import * as state from './state'
 import * as views from './views'
 import { emailFromTitle, fetchInbox, unreadFromTitle } from './unread'
 import { forgetAccount, handleInbox, initNotifier, introduceNotifications, refresh, testCode, testNotification } from './notifier'
-import { buildAppMenu, confirmRemove, popupAccountMenu } from './menu'
+import { fetchMailbox, forgetMailbox, traceWebmail } from './infomaniak'
+import { buildAppMenu, confirmRemove, popupAccountMenu, popupProviderMenu } from './menu'
 import { avatarFromFile, readAvatar } from './avatar'
 import { notificationStatus, openNotificationSettings } from './notificationStatus'
 import { checkForUpdates, initUpdater, quitAndInstall } from './updater'
@@ -82,6 +84,11 @@ function visibleAccountId(): string | null {
   return settingsOpen ? null : selectedId
 }
 
+function providerOf(id: string): Provider {
+  const { adding } = state.getState()
+  return (adding?.id === id ? adding.provider : state.findAccount(id)?.provider) ?? 'gmail'
+}
+
 /** Avvio all'accensione del Mac: solo nell'app installata (in sviluppo registrerebbe Electron). */
 function applyLaunchAtLogin() {
   if (!app.isPackaged) return
@@ -101,10 +108,13 @@ const unreadTimers = new Map<string, NodeJS.Timeout>()
 */
 const feedFailures = new Map<string, number>()
 const RELOAD_AFTER = 6
+// account che hanno risposto almeno una volta da quando Needo è aperto
+const answered = new Set<string>()
 
 function feedResult(id: string, ok: boolean) {
   const failures = feedFailures.get(id) ?? 0
   if (ok) {
+    answered.add(id)
     if (failures > 0) log(`feed ${id}: di nuovo ok dopo ${failures} errori`)
     feedFailures.delete(id)
     return
@@ -112,6 +122,8 @@ function feedResult(id: string, ok: boolean) {
   const now = failures + 1
   feedFailures.set(id, now)
   if (now % RELOAD_AFTER !== 0) return
+  // Infomaniak che non ha mai risposto: ricaricare la webmail non serve e potrebbe interrompere una bozza
+  if (providerOf(id) === 'infomaniak' && !answered.has(id)) return
   const inUse = visibleAccountId() === id && win.isFocused()
   if (inUse) return log(`feed ${id}: ${now} errori, casella in uso: ricarico più tardi`)
   log(`feed ${id}: ${now} errori di fila, ricarico la casella`)
@@ -124,7 +136,7 @@ function refreshUnreadSoon(id: string, titleCount: number | null) {
   unreadTimers.set(
     id,
     setTimeout(async () => {
-      const inbox = await fetchInbox(id, (feedFailures.get(id) ?? 0) > 0)
+      const inbox = await fetchInbox(id, providerOf(id), (feedFailures.get(id) ?? 0) > 0)
       if (!state.findAccount(id)) return
       feedResult(id, !!inbox)
       if (inbox) {
@@ -146,12 +158,17 @@ function onTitle(id: string, title: string) {
 
   // aggiunta in corso: quando Gmail mostra l'indirizzo nel titolo il login è riuscito
   if (adding?.id === id) {
+    if (adding.provider === 'infomaniak') return // ci pensa waitForInfomaniak
     const onGmail = views.viewContents(id)?.getURL().startsWith('https://mail.google.com/') ?? false
     const email = onGmail ? emailFromTitle(title) : null
-    if (email && !adding.email) state.setAdding({ id, email })
+    if (email && !adding.email) state.setAdding({ ...adding, email })
     return
   }
   refreshUnreadSoon(id, unreadFromTitle(title))
+}
+
+function onCreated(id: string, wc: Electron.WebContents) {
+  if (!app.isPackaged && providerOf(id) === 'infomaniak') traceWebmail(wc)
 }
 
 function onNavigate(id: string) {
@@ -222,24 +239,44 @@ function closeFind(focusGmail = true) {
 
 function onLoaded(id: string) {
   const account = state.findAccount(id)
-  if (account && !account.avatar && !state.getState().avatarPending.includes(id)) refreshAvatar(id)
+  // la foto si legge dalla pagina di Gmail: per Infomaniak restano le iniziali o una foto caricata a mano
+  if (account && account.provider !== 'infomaniak' && !account.avatar && !state.getState().avatarPending.includes(id)) refreshAvatar(id)
 }
 
 // --- aggiunta e rimozione account -------------------------------------------
 
-function startAdd() {
+function startAdd(provider: Provider) {
   if (state.getState().adding) return
   state.setSettingsOpen(false)
   const id = randomUUID()
-  state.setAdding({ id, email: null })
-  // sessione nuova e vuota: si parte dalla pagina di accesso di Google per Gmail
+  state.setAdding({ id, provider, email: null })
+  // sessione nuova e vuota: si parte dalla pagina di accesso
   views.ensureView(id, true)
+  if (provider === 'infomaniak') waitForInfomaniak(id)
+}
+
+/**
+ * Accesso a Infomaniak riuscito = la vista è sulla webmail e le API dicono di chi è la casella.
+ * Se la webmail è aperta ma le API non rispondono si va avanti lo stesso dopo mezzo minuto, senza indirizzo:
+ * la posta si usa comunque, mancano solo non letti e notifiche (il motivo è nel registro).
+ */
+function waitForInfomaniak(id: string, failures = 0) {
+  setTimeout(async () => {
+    if (state.getState().adding?.id !== id) return
+    const onMail = views.onInfomaniakMail(id)
+    const box = onMail ? await fetchMailbox(id) : null
+    // nel frattempo l'aggiunta può essere stata annullata
+    if (state.getState().adding?.id !== id) return
+    if (!box && failures < 10) return waitForInfomaniak(id, onMail ? failures + 1 : 0)
+    state.setAdding({ id, provider: 'infomaniak', email: box?.email ?? 'Infomaniak' })
+  }, 3000)
 }
 
 async function cancelAdd() {
   const { adding } = state.getState()
   if (!adding) return
   state.setAdding(null)
+  forgetMailbox(adding.id)
   await views.destroyView(adding.id, true)
 }
 
@@ -248,6 +285,7 @@ function confirmAdd(label: string, color: string) {
   if (!adding?.email) return
   state.addAccount({
     id: adding.id,
+    provider: adding.provider,
     label: label.trim() || adding.email,
     email: adding.email,
     color,
@@ -257,7 +295,7 @@ function confirmAdd(label: string, color: string) {
   refreshUnreadSoon(adding.id, null)
   introduceNotifications()
   // Gmail è già caricato: la foto si può leggere subito
-  refreshAvatar(adding.id)
+  if (adding.provider === 'gmail') refreshAvatar(adding.id)
 }
 
 async function chooseAvatar(id: string) {
@@ -281,15 +319,16 @@ function resetAvatar(id: string) {
 async function removeAccount(id: string) {
   state.removeAccount(id)
   forgetAccount(id)
+  forgetMailbox(id)
   await views.destroyView(id, true)
 }
 
 // --- collegamenti -------------------------------------------------------------
 
 const menuActions = {
-  addAccount: () => {
+  addAccount: (provider: Provider) => {
     showWindow()
-    startAdd()
+    startAdd(provider)
   },
   back: () => views.viewContents(visibleAccountId())?.navigationHistory.goBack(),
   forward: () => views.viewContents(visibleAccountId())?.navigationHistory.goForward(),
@@ -330,7 +369,7 @@ function registerIpc() {
   ipcMain.on(IPC.chooseAvatar, (_e, id: string) => chooseAvatar(id))
   ipcMain.on(IPC.resetAvatar, (_e, id: string) => resetAvatar(id))
   ipcMain.on(IPC.remove, (_e, id: string) => confirmRemove(win, id, removeAccount))
-  ipcMain.on(IPC.startAdd, startAdd)
+  ipcMain.on(IPC.startAdd, () => popupProviderMenu(win, startAdd))
   ipcMain.on(IPC.cancelAdd, cancelAdd)
   ipcMain.on(IPC.confirmAdd, (_e, label: string, color: string) => confirmAdd(label, color))
   ipcMain.on(IPC.bounds, (_e, rect: Rect) => views.setViewBounds(rect))
@@ -350,7 +389,7 @@ app.whenReady().then(() => {
   if (!app.isPackaged) app.dock?.setIcon(join(__dirname, '../../build/icon.png'))
 
   win = createWindow()
-  views.initViews(win, { onTitle, onNavigate, onLoaded, onFound })
+  views.initViews(win, { providerOf, onCreated, onTitle, onNavigate, onLoaded, onFound })
   initNotifier({
     showWindow,
     openInbox: views.openInbox,
@@ -416,7 +455,12 @@ app.whenReady().then(() => {
   setInterval(state.emit, 30_000)
   // posta nuova ogni 10 secondi: il feed è una richiesta leggera (pochi kB per account). Più spesso no,
   // per non rischiare limiti di Google; un'email arriva sul Mac in media ~5 secondi dopo
-  setInterval(() => state.getState().accounts.forEach((a) => refreshUnreadSoon(a.id, null)), 10_000)
+  // Infomaniak ogni 30 secondi: ogni controllo sono due richieste (cartelle ed email), non una
+  let round = 0
+  setInterval(() => {
+    round++
+    state.getState().accounts.forEach((a) => (a.provider !== 'infomaniak' || round % 3 === 0) && refreshUnreadSoon(a.id, null))
+  }, 10_000)
   state.getState().accounts.forEach((a) => refreshUnreadSoon(a.id, null))
   // chi ha già account ma non ha mai visto la richiesta di macOS (versioni precedenti) la riceve ora
   introduceNotifications()
