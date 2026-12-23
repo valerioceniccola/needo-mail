@@ -1,0 +1,16 @@
+# Temporaneo: quali Mac di GitHub sono disponibili adesso. Non costruisce e non pubblica niente.
+name: Prova Mac
+on:
+  push:
+    branches: [prova-mac-liberi]
+permissions: {}
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 3
+    steps:
+      - run: uname -m; sw_vers; ls -d /Applications/Xcode_*.app
