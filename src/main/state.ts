@@ -170,6 +170,12 @@ export function removeAccount(id: string) {
   commit()
 }
 
+/** Indirizzo della posta Infomaniak con l'id del kSuite: da lì ripartono avvio e pulsante casa. */
+export function setMailUrl(id: string, mailUrl: string) {
+  const account = findAccount(id)
+  if (account && account.mailUrl !== mailUrl) patch(id, { mailUrl })
+}
+
 /** Foto presa da Google (al primo accesso o col pulsante "Prendi da Google"). */
 export function setGoogleAvatar(id: string, avatar: string) {
   patch(id, { avatar, avatarCustom: false })

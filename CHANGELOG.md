@@ -1,5 +1,9 @@
 # Novità di Needo
 
+## 0.13.1
+
+- Infomaniak: se dopo l'accesso compare il pannello di gestione invece della posta, puoi incollare l'indirizzo della tua posta (ksuite.infomaniak.com/…/mail) mentre aggiungi l'account o nelle sue Impostazioni. Needo lo ricorda e riparte sempre da lì
+
 ## 0.13.0
 
 - Nuovo, in prova: puoi aggiungere la posta di Infomaniak (kSuite) accanto a Gmail. Premi + e scegli Infomaniak: pause, orari di attività, non letti, notifiche e codici di verifica sono pensati per funzionare come per Gmail

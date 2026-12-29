@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import type { Account, PauseRule } from '@shared/types'
 import { ACCOUNT_COLORS } from '@shared/types'
+import { infomaniakMailUrl } from '@shared/provider'
 import { isScheduledPause, nextScheduledPauseAt, scheduledPauseEndsAt } from '@shared/pause'
 import { api, coverGmail, useStore } from '@/app/store'
 import { formatWhen } from '@/lib/format'
@@ -27,6 +28,7 @@ export default function AccountSettingsDialog({ account }: Props) {
   const avatarLoading = useStore((s) => s.avatarPending.includes(account.id))
   const [label, setLabel] = useState(account.label)
   const [color, setColor] = useState(account.color)
+  const [mailUrl, setMailUrl] = useState(account.mailUrl ?? '')
   const [badge, setBadge] = useState(account.badge !== false)
   const [enabled, setEnabled] = useState(account.activeHours.enabled)
   const [rules, setRules] = useState<PauseRule[]>(account.activeHours.rules)
@@ -43,8 +45,9 @@ export default function AccountSettingsDialog({ account }: Props) {
   const updateRule = (index: number, rule: PauseRule) => setRules(rules.map((r, i) => (i === index ? rule : r)))
   const removeRule = (index: number) => setRules(rules.filter((_, i) => i !== index))
 
-  const invalid = enabled && rules.some((r) => r.days.length === 0)
-  const save = () => api.updateAccount(account.id, { label, color, badge, activeHours: { enabled, rules } })
+  const badMailUrl = mailUrl.trim() !== '' && !infomaniakMailUrl(mailUrl)
+  const invalid = badMailUrl || (enabled && rules.some((r) => r.days.length === 0))
+  const save = () => api.updateAccount(account.id, { label, color, badge, mailUrl: infomaniakMailUrl(mailUrl) ?? undefined, activeHours: { enabled, rules } })
 
   return (
     <Dialog open onOpenChange={(open) => !open && api.closeSettings()}>
@@ -107,6 +110,21 @@ export default function AccountSettingsDialog({ account }: Props) {
               ))}
             </div>
           </div>
+
+          {account.provider === 'infomaniak' && (
+            <label className="flex items-start gap-3">
+              <span className="w-[110px] pt-1.5 text-muted-foreground">{content.settings.mailUrl}</span>
+              <span className="flex flex-1 flex-col gap-1">
+                <input
+                  value={mailUrl}
+                  onChange={(e) => setMailUrl(e.target.value)}
+                  aria-invalid={badMailUrl}
+                  className="h-8 rounded-md border border-input bg-sidebar px-2.5 text-foreground outline-none select-text focus:border-primary aria-invalid:border-destructive"
+                />
+                <span className="text-xs leading-relaxed text-muted-foreground">{content.settings.mailUrlHint}</span>
+              </span>
+            </label>
+          )}
 
           <label className="flex items-start gap-3">
             <span className="flex flex-1 flex-col gap-0.5">

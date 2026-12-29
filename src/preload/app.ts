@@ -26,6 +26,7 @@ const api: GmailHubApi = {
   removeAccount: (id) => ipcRenderer.send(IPC.remove, id),
   startAdd: () => ipcRenderer.send(IPC.startAdd),
   cancelAdd: () => ipcRenderer.send(IPC.cancelAdd),
+  openMailUrl: (url) => ipcRenderer.send(IPC.openMailUrl, url),
   confirmAdd: (label, color) => ipcRenderer.send(IPC.confirmAdd, label, color),
   setViewBounds: (rect) => ipcRenderer.send(IPC.bounds, rect),
   setOverlay: (visible) => ipcRenderer.invoke(IPC.overlay, visible),

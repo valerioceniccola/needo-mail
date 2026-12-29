@@ -34,6 +34,8 @@
       "gmail": "accedi con Google",
       "infomaniak": "accedi con Infomaniak"
     },
+    "mailUrl": "Non vedi la posta? Incolla l'indirizzo ksuite.infomaniak.com/…/mail",
+    "openMailUrl": "Apri",
     "cancel": "Annulla",
     "connected": "Account collegato",
     "label": "Etichetta",
@@ -76,6 +78,8 @@
     "nowActive": "Adesso attiva · va in pausa",
     "nowPaused": "Adesso in pausa · torna attiva",
     "alwaysPaused": "Nessun orario: sempre in pausa",
+    "mailUrl": "Indirizzo posta",
+    "mailUrlHint": "Apri la posta Infomaniak nel browser e copia l'indirizzo: è del tipo https://ksuite.infomaniak.com/123456/mail",
     "badge": "Conta nel badge del Dock",
     "badgeHint": "I non letti di questo account si sommano al numero sull'icona dell'app.",
     "photo": "Foto",

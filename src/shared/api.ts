@@ -2,7 +2,7 @@ import type { Provider } from './provider'
 import type { Account, AppSettings } from './types'
 
 /** Campi dell'account modificabili dalle Impostazioni. */
-export type AccountChanges = Pick<Account, 'label' | 'color' | 'activeHours'> & { badge: boolean }
+export type AccountChanges = Pick<Account, 'label' | 'color' | 'activeHours'> & { badge: boolean; mailUrl?: string }
 
 /** Stato degli aggiornamenti, mostrato in fondo alle Impostazioni. */
 export type UpdateStatus =
@@ -71,6 +71,8 @@ export type GmailHubApi = {
   /** chiede quale servizio (menu nativo Gmail / Infomaniak) e parte con l'accesso */
   startAdd: () => void
   cancelAdd: () => void
+  /** Infomaniak, durante l'aggiunta: apre la posta all'indirizzo incollato (già controllato con infomaniakMailUrl) */
+  openMailUrl: (url: string) => void
   confirmAdd: (label: string, color: string) => void
   setViewBounds: (rect: Rect) => void
   /** nasconde (o rimostra) la vista Gmail; nascondendola restituisce un'istantanea da mettere al suo posto */
@@ -107,6 +109,7 @@ export const IPC = {
   resetAvatar: 'account:avatar-reset',
   startAdd: 'add:start',
   cancelAdd: 'add:cancel',
+  openMailUrl: 'add:mail-url',
   confirmAdd: 'add:confirm',
   bounds: 'view:bounds',
   overlay: 'view:overlay',

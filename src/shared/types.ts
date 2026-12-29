@@ -34,6 +34,8 @@ export type Account = {
   id: string
   /** servizio di posta (assente = Gmail, per gli account salvati prima di Infomaniak) */
   provider?: Provider
+  /** solo Infomaniak: indirizzo della posta con l'id del kSuite, imparato navigando o incollato a mano */
+  mailUrl?: string
   label: string
   email: string
   color: string

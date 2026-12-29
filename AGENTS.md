@@ -17,6 +17,7 @@ Design di riferimento: tela "Gmail Hub · stile Linear" (nome di lavoro preceden
 ### Infomaniak (kSuite)
 - Oltre a Gmail si può aggiungere la posta Infomaniak: il **+** apre un menu nativo Gmail / Infomaniak. `Account.provider` (assente = Gmail).
 - Stesso principio di Gmail: webmail **originale** (`ksuite.infomaniak.com/mail`) in una vista con la sua sessione. Solo posta: kDrive, calendario e kChat aperti in una finestra nuova vanno nel browser.
+- L'indirizzo vero è `ksuite.infomaniak.com/<id>/mail`. Senza id, con l'account di Valerio, si finisce nel pannello di gestione (`manager.infomaniak.com`). Needo ricorda l'id appena la vista ci passa (`Account.mailUrl`) oppure si incolla l'indirizzo: in alto durante l'aggiunta, poi nelle Impostazioni dell'account. Avvio e pulsante casa partono da lì.
 - Non letti, notifiche e codici: API della loro app di posta (`mail.infomaniak.com/api`) con i cookie della webmail, solo letture, ogni 30 secondi (`src/main/infomaniak.ts`). **Da confermare con un account vero** che i cookie bastino; altrimenti serve un token con permesso `workspace:mail`.
 - Il clic sulla notifica apre l'account ma non la singola email (indirizzo della webmail non ancora noto). Finché è in prova il registro scrive gli indirizzi usati dalla webmail, mascherati (`traceWebmail`).
 - Niente foto automatica: iniziali o foto caricata a mano.

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, powerMonitor, shell } from 'electron'
 import { log, showLog } from './log'
 import { IPC, type AccountChanges, type Rect } from '@shared/api'
-import type { Provider } from '@shared/provider'
+import { infomaniakMailUrl, type Provider } from '@shared/provider'
 import type { AppSettings } from '@shared/types'
 import { savedBounds, trackWindowState, wasMaximized } from './windowState'
 import * as state from './state'
@@ -171,6 +171,26 @@ function onCreated(id: string, wc: Electron.WebContents) {
   if (providerOf(id) === 'infomaniak') traceWebmail(wc)
 }
 
+// indirizzo della posta dell'account in aggiunta, che non è ancora salvato
+let addingMailUrl: string | undefined
+
+function savedMailUrl(id: string): string | undefined {
+  return state.getState().adding?.id === id ? addingMailUrl : state.findAccount(id)?.mailUrl
+}
+
+function onMailUrl(id: string, url: string) {
+  if (state.getState().adding?.id === id) addingMailUrl = url
+  else state.setMailUrl(id, url)
+}
+
+/** Indirizzo incollato a mano: si salva subito e si apre. */
+function openMailUrl(id: string | undefined, text: string) {
+  const url = infomaniakMailUrl(text)
+  if (!id || !url || providerOf(id) !== 'infomaniak' || savedMailUrl(id) === url) return
+  onMailUrl(id, url)
+  views.openMailUrl(id, url)
+}
+
 function onNavigate(id: string) {
   if (id === visibleAccountId()) state.setNav(views.navState(id))
 }
@@ -249,6 +269,7 @@ function startAdd(provider: Provider) {
   if (state.getState().adding) return
   state.setSettingsOpen(false)
   const id = randomUUID()
+  addingMailUrl = undefined
   state.setAdding({ id, provider, email: null })
   // sessione nuova e vuota: si parte dalla pagina di accesso
   views.ensureView(id, true)
@@ -286,6 +307,7 @@ function confirmAdd(label: string, color: string) {
   state.addAccount({
     id: adding.id,
     provider: adding.provider,
+    mailUrl: addingMailUrl,
     label: label.trim() || adding.email,
     email: adding.email,
     color,
@@ -365,7 +387,11 @@ function registerIpc() {
     state.setSetting(key, value)
     if (key === 'launchAtLogin') applyLaunchAtLogin()
   })
-  ipcMain.on(IPC.update, (_e, id: string, changes: AccountChanges) => state.updateAccount(id, changes))
+  ipcMain.on(IPC.update, (_e, id: string, changes: AccountChanges) => {
+    state.updateAccount(id, changes)
+    if (changes.mailUrl) openMailUrl(id, changes.mailUrl)
+  })
+  ipcMain.on(IPC.openMailUrl, (_e, url: string) => openMailUrl(state.getState().adding?.id, url))
   ipcMain.on(IPC.chooseAvatar, (_e, id: string) => chooseAvatar(id))
   ipcMain.on(IPC.resetAvatar, (_e, id: string) => resetAvatar(id))
   ipcMain.on(IPC.remove, (_e, id: string) => confirmRemove(win, id, removeAccount))
@@ -389,7 +415,7 @@ app.whenReady().then(() => {
   if (!app.isPackaged) app.dock?.setIcon(join(__dirname, '../../build/icon.png'))
 
   win = createWindow()
-  views.initViews(win, { providerOf, onCreated, onTitle, onNavigate, onLoaded, onFound })
+  views.initViews(win, { providerOf, savedMailUrl, onMailUrl, onCreated, onTitle, onNavigate, onLoaded, onFound })
   initNotifier({
     showWindow,
     openInbox: views.openInbox,

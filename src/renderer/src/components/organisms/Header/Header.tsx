@@ -1,6 +1,7 @@
 import { api, useStore } from '@/app/store'
 import { Button } from '@/components/ui/button'
 import ColorDot from '@/components/atoms/ColorDot/ColorDot'
+import MailUrlForm from '@/components/molecules/MailUrlForm/MailUrlForm'
 import TopBar from '@/components/organisms/TopBar/TopBar'
 import content from '@/content.json'
 
@@ -26,9 +27,12 @@ export default function Header() {
     return (
       <TopBar
         actions={
-          <Button variant="outline" size="sm" onClick={api.cancelAdd}>
-            {content.add.cancel}
-          </Button>
+          <>
+            {adding.provider === 'infomaniak' && !adding.email && <MailUrlForm />}
+            <Button variant="outline" size="sm" onClick={api.cancelAdd}>
+              {content.add.cancel}
+            </Button>
+          </>
         }
       >
         <span className="rounded-[10px] border border-input px-2 text-xs font-semibold text-sidebar-foreground">{content.add.step1}</span>

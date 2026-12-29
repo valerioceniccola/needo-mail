@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { session, shell, WebContentsView, type BrowserWindow, type Rectangle, type Session, type WebContents } from 'electron'
 import type { Rect } from '@shared/api'
-import type { Provider } from '@shared/provider'
+import { infomaniakMailUrl, type Provider } from '@shared/provider'
 import { attachContextMenu } from './contextMenu'
 
 /*
@@ -20,15 +20,21 @@ export const SIGN_IN_URL = 'https://accounts.google.com/ServiceLogin?service=mai
 // questi domini restano dentro l'app (login, Gmail, allegati, Drive…); tutto il resto va nel browser
 const GOOGLE_HOSTS = /(^|\.)(google\.com|googleusercontent\.com|gstatic\.com|youtube\.com|google\.it)$/
 
-// Infomaniak: webmail originale; senza accesso porta da sola alla pagina di login (login.infomaniak.com)
+// Infomaniak: webmail originale; senza accesso porta da sola alla pagina di login (login.infomaniak.com).
+// L'indirizzo vero contiene l'id del kSuite (/<id>/mail): questo, senza id, si usa solo finché non lo si conosce,
+// perché con alcuni account porta al pannello di gestione (manager.infomaniak.com) invece che alla posta
 const INFOMANIAK_URL = 'https://ksuite.infomaniak.com/mail'
 const INFOMANIAK_HOSTS = /(^|\.)infomaniak\.com$/
-const INFOMANIAK_HOME = /^https:\/\/(ksuite|mail)\.infomaniak\.com\//
+const INFOMANIAK_MAIL = /^https:\/\/(mail\.infomaniak\.com|ksuite\.infomaniak\.com\/([^/?#]+\/)?mail)([/?#]|$)/
 // finestre che restano nell'app: posta (email in una finestra a parte, allegati) e accesso; kDrive, calendario e kChat nel browser
 const INFOMANIAK_WINDOWS = /^https:\/\/(mail\.infomaniak\.com|login\.infomaniak\.com|ksuite\.infomaniak\.com\/([^?#]*\/)?mail)([/?#]|$)/
 
 type Callbacks = {
   providerOf: (id: string) => Provider
+  /** indirizzo della posta Infomaniak salvato per l'account */
+  savedMailUrl: (id: string) => string | undefined
+  /** la vista è arrivata nella posta Infomaniak: indirizzo con l'id, da ricordare */
+  onMailUrl: (id: string, url: string) => void
   onCreated: (id: string, wc: WebContents) => void
   onTitle: (id: string, title: string) => void
   onNavigate: (id: string) => void
@@ -75,7 +81,15 @@ function isInfomaniak(id: string): boolean {
 
 /** La vista è sulla webmail (non sulla pagina di accesso o altrove). */
 export function onInfomaniakMail(id: string): boolean {
-  return INFOMANIAK_HOME.test(viewContents(id)?.getURL() ?? '')
+  return INFOMANIAK_MAIL.test(viewContents(id)?.getURL() ?? '')
+}
+
+function infomaniakUrl(id: string): string {
+  return callbacks.savedMailUrl(id) ?? INFOMANIAK_URL
+}
+
+export function openMailUrl(id: string, url: string) {
+  viewContents(id)?.loadURL(url)
 }
 
 function isInternal(url: string, infomaniak: boolean): boolean {
@@ -186,8 +200,13 @@ export function ensureView(id: string, signIn = false): WebContentsView {
   })
 
   wc.on('page-title-updated', (_e, title) => callbacks.onTitle(id, title))
-  wc.on('did-navigate', () => callbacks.onNavigate(id))
-  wc.on('did-navigate-in-page', () => callbacks.onNavigate(id))
+  const navigated = () => {
+    callbacks.onNavigate(id)
+    const mailUrl = infomaniak ? infomaniakMailUrl(wc.getURL()) : null
+    if (mailUrl) callbacks.onMailUrl(id, mailUrl)
+  }
+  wc.on('did-navigate', navigated)
+  wc.on('did-navigate-in-page', navigated)
   wc.on('did-finish-load', () => callbacks.onLoaded(id))
   // caricamento di pagina intera verso Gmail (avvio, ricarica, fine dell'accesso): si torna alla rotellina
   wc.on('did-start-navigation', (details) => {
@@ -208,7 +227,7 @@ export function ensureView(id: string, signIn = false): WebContentsView {
     } else markReady(id) // pagina di accesso, o Infomaniak: si mostra subito
   })
 
-  wc.loadURL(infomaniak ? INFOMANIAK_URL : signIn ? SIGN_IN_URL : GMAIL_URL)
+  wc.loadURL(infomaniak ? infomaniakUrl(id) : signIn ? SIGN_IN_URL : GMAIL_URL)
   layout()
   return view
 }
@@ -329,8 +348,8 @@ export function navState(id: string | null) {
 export function backToGmail(id: string | null) {
   const wc = viewContents(id)
   if (!id || !wc || wc.isDestroyed()) return
-  // la webmail Infomaniak non ha un indirizzo interno noto per la Posta in arrivo: si riapre dall'inizio
-  if (isInfomaniak(id)) wc.loadURL(INFOMANIAK_URL)
+  // Infomaniak: si riapre la posta dall'inizio, anche se la vista è finita nel pannello di gestione
+  if (isInfomaniak(id)) wc.loadURL(infomaniakUrl(id))
   else if (wc.getURL().startsWith('https://mail.google.com/')) wc.executeJavaScript(`location.hash = '#inbox'`, true).catch(() => {})
   else wc.loadURL(GMAIL_URL)
 }
