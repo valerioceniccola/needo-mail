@@ -1,0 +1,24 @@
+# Temporaneo: controlla che Needo si costruisca bene su macos-15. Non firma e non pubblica niente.
+name: Prova Mac
+on:
+  push:
+    branches: [prova-macos-15]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && xcodebuild -version
+      - run: npm ci
+      - run: npx electron-vite build
+      - run: npx electron-builder --mac dir --publish never -c.mac.identity=null -c.mac.notarize=false
+      - run: |
+          A="$(ls -d dist/mac*/Needo.app)"; ls -la "$A/Contents/Resources" | grep -iE "car|icns"
+          test -f "$A/Contents/Resources/Assets.car"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIconName' "$A/Contents/Info.plist"
+          file "$A"/Contents/Resources/app.asar.unpacked/native/notification-settings/build/Release/*.node
